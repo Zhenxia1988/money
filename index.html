@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>财富能量诊断</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#f6f8fa;margin:0;padding:0}
+.container{max-width:800px;margin:0 auto;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.05);border-radius:8px;padding:30px 20px}
+h1{text-align:center;font-size:24px;color:#333;margin-bottom:10px}
+.desc{text-align:center;color:#666;font-size:14px;margin-bottom:25px}
+.dimTitle{font-size:16px;font-weight:600;color:#222;margin:25px 0 10px}
+.item{margin-bottom:18px}
+.q{font-size:15px;color:#333;margin-bottom:6px}
+select{width:100%;padding:8px 10px;font-size:14px;border:1px solid #d9d9d9;border-radius:4px;background:#fff;outline:none}
+.btnBox{text-align:center;margin-top:35px}
+button{padding:10px 28px;font-size:15px;border:none;border-radius:4px;cursor:pointer}
+.submit{background:#597ef7;color:#fff}
+.submit:disabled{background:#ccc;cursor:not-allowed}
+.resultBox{margin-top:35px;padding:25px;background:#f3f5f7;border-radius:6px;font-size:14px;color:#333;line-height:1.7}
+#cloverCanvas{display:block;margin:20px auto;width:300px;height:300px}
+.downloadBox{text-align:center;margin-top:15px}
+.downloadBtn{background:#52c41a;color:#fff}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>财富能量诊断问卷</h1>
+  <p class="desc">请依次选择最符合您当下状态的描述（共58题，约需15分钟）</p>
+  <form id="assessForm">
+    <div id="questionBox"></div>
+    <div class="btnBox"><button type="submit" class="submit">生成我的财富能量报告</button></div>
+  </form>
+  <div id="result" class="resultBox" style="display:none">
+    <canvas id="cloverCanvas" width="300" height="300"></canvas>
+    <div class="downloadBox"><button class="downloadBtn" onclick="downloadPNG()">下载四叶草能量图</button></div>
+  </div>
+</div>
+
+<script>
+// ================== 题库（58题） ==================
+const questions = [
+  // 维度一 13题
+  "当我打开存放钱财、账单或银行卡的地方时，第一感觉是",
+  "我常用的支付账户或钱包整洁程度",
+  "收到银行、支付平台通知短信时，我的瞬间反应",
+  "在公园、绿地或海边散步时，想到金钱话题的频率",
+  "晴朗天气里，我对'赚钱/花钱'这件事的灵感度",
+  "需要大额支出前一夜，我的睡眠状态",
+  "想到'查看个人账户余额'时，身体的即时感觉",
+  "花钱购买真正喜欢且有能力支付的东西时，身体感受",
+  "在地铁、商场听到别人聊赚钱话题时，内在小声音",
+  "突然想到一个赚钱点子时，我的第一反应",
+  "朋友请吃饭或送礼物时，我当下的感受",
+  "意外收到一笔小钱（红包、返利）时，内在对话",
+  "我允许自己享受'小奢侈'而不自责的能力",
+  // 维度二 18题
+  "父亲对金钱的态度给我的感觉",
+  "母亲对金钱的态度给我的感觉",
+  "父母之间关于金钱的互动模式给我的感觉",
+  "童年时家里谈论金钱话题的氛围",
+  "我从小被灌输的金钱信念类型",
+  "我与金钱的日常关系状态",
+  "我把金钱当作什么",
+  "当金钱离开我时，我的感受",
+  "我对金钱说的'话'通常是什么",
+  "经历过的最深刻金钱创伤事件对我的影响程度",
+  "想到过去金钱损失或失败时，身体的感受",
+  "对重复过去金钱创伤模式的恐惧程度",
+  "我试图控制金钱流动的方式和程度",
+  "当金钱流动不如预期时，我的反应",
+  "对金钱流动规律的信任程度",
+  "我内心深处相信自己值得享受丰盛生活的程度",
+  "当别人给予金钱或物质帮助时，我的第一反应",
+  "我对'有钱人'的潜意识评判",
+  // 维度三 15题
+  "需要支付大额账单时，我的情绪反应",
+  "看到喜欢但昂贵的物品时，情绪状态",
+  "当朋友谈论财务成功时，我的情绪反应",
+  "我压抑正当消费需求的频率",
+  "对享受生活的内疚感强度",
+  "因为金钱问题而自责的频率",
+  "通过购物来逃避或缓解负面情绪的情况",
+  "处理金钱焦虑的主要方式",
+  "对金钱情绪觉察的敏锐度",
+  "想到金钱问题时，身体的紧张程度",
+  "金钱压力在身体上的表现程度",
+  "通过身体练习（冥想、瑜伽等）调节金钱情绪的效果",
+  "将金钱焦虑转化为创造力的能力",
+  "面对财务挑战时，保持情绪稳定的能力",
+  "对金钱情绪疗愈与转化的速度",
+  // 维度四 12题
+  "我内心深处最核心的金钱信念",
+  "对'有钱人'身份的潜意识认同度",
+  "对'贫穷/匮乏'的熟悉感和安全感",
+  "核心金钱信念的主要来源",
+  "对改变核心金钱信念的准备程度",
+  "对自己能拥有健康金钱信念的信心",
+  "我对自己'配得上富有'的相信程度",
+  "当有机会赚更多钱时，我第一反应是'我能行'还是'我不行'",
+  "把'有钱人'想象成自己时，心里的舒服程度",
+  "我愿意为改变旧金钱观念而做的内心功课强度",
+  "我认为'有钱'与'做有意义的事'可以兼得的相信程度",
+  "对'钱经过我流向他人=越流越丰盛'的理解与接受度"
+];
+
+// ====== 每题5个情境选项 ======
+const opts = [
+  // 维度一
+  ["① 明显心慌或不想看","② 有点紧张","③ 没特别感觉","④ 心里踏实","⑤ 愉悦期待"],
+  ["① 长期混乱，常有遗忘账单","② 较乱，偶尔找不到记录","③ 基本整齐，少量冗余","④ 井井有条","⑤ 极简清爽，一目了然"],
+  ["① 心里一紧，怕坏消息","② 略担心，必须立刻点开","③ 看情况，有时点有时放","④ 正常查看","⑤ 期待红包或返利"],
+  ["① 几乎每次都冒出焦虑","② 经常想到，心情下沉","③ 偶尔闪过，能拉回当下","④ 很少想到","⑤ 从不担心，反而有灵感"],
+  ["① 完全没灵感，更焦虑","② 稍有灵感但快速熄灭","③ 有时冒出好点子","④ 灵感增多，愿意记录","⑤ 想法爆棚，立刻想行动"],
+  ["① 失眠或多梦","② 睡不沉，多次醒","③ 入睡慢，总体能睡","④ 基本正常","⑤ 睡得香甜"],
+  ["① 心口发闷或明显不适","② 胃部收紧/微头晕","③ 轻微紧张","④ 基本放松","⑤ 胸口温暖，淡定好奇"],
+  ["① 全身僵硬，立刻后悔","② 一阵发冷/手抖","③ 短暂矛盾后平复","④ 轻松舒展","⑤ 身体兴奋，像跳舞"],
+  ["① '别做梦，轮不到我'","② '听听就好'","③ '有点意思，回去研究'","④ '我也能做到'","⑤ '灵感来了，马上草拟计划'"],
+  ["① '不可能，肯定失败'","② '风险太大，先放放'","③ '还可以，先写下来'","④ '可行，找资料验证'","⑤ '太棒了，立刻行动'"],
+  ["① 很不自在，必须立刻回请","② 有点尴尬，担心欠人情","③ 感谢接受，但记心里","④ 开心享受","⑤ 兴奋接纳，觉得值得"],
+  ["① '就这么点，有啥用'","② '意外之财，很快花掉'","③ '小确幸，存一点'","④ '钱来了，更大的在路上'","⑤ '宇宙在回应我，继续敞开'"],
+  ["① 从不允许，必须省钱","② 偶尔允许但强烈自责","③ 有时允许，轻微内疚","④ 基本允许，享受当下","⑤ 完全允许，视之为滋养"],
+  // 维度二
+  ["① 极度恐惧/匮乏","② 比较担忧/保守","③ 中性务实","④ 相对积极开放","⑤ 非常丰盛自信"],
+  ["① 极度焦虑/稀缺","② 比较担心/节省","③ 平衡理性","④ 相对轻松信任","⑤ 非常从容丰盛"],
+  ["① 总是冲突/紧张","② 常有问题/争执","③ 偶尔分歧","④ 基本和谐","⑤ 完全开放支持"],
+  ["① 完全禁忌","② 很少谈，很神秘","③ 偶尔谈，很谨慎","④ 可以开放谈","⑤ 非常自然经常谈"],
+  ["① '钱是罪恶'等负面","② '钱很难赚'等稀缺","③ '钱要省着花'等保守","④ '钱要聪明赚'等积极","⑤ '钱很容易流动'等丰盛"],
+  ["① 极度紧张/对立","② 比较焦虑/疏远","③ 基本和平相处","④ 相对友好亲密","⑤ 非常和谐甜蜜"],
+  ["① 控制我的暴君","② 需要讨好的主人","③ 交换工具","④ 合作伙伴","⑤ 支持我的朋友"],
+  ["① 极度恐慌/不舍","② 很担心回不来","③ 有点在意但可接受","④ 相信会流动回来","⑤ 轻松告别，信任流动"],
+  ["① '不要离开我'","② '省着点花'","③ '谢谢你'","④ '我爱你'","⑤ '欢迎更多伙伴'"],
+  ["① 极其严重，至今无法释怀","② 比较严重，常影响现在","③ 有一定影响，可控","④ 轻微影响，基本疗愈","⑤ 完全疗愈，成为智慧"],
+  ["① 极度紧张/疼痛","② 明显不适/收缩","③ 轻微紧张","④ 基本放松","⑤ 完全平静甚至温暖"],
+  ["① 极度恐惧，影响所有决定","② 比较恐惧，常担忧","③ 有时担心","④ 基本不担心","⑤ 完全不恐惧，相信已超越"],
+  ["① 极度控制，抓住不放","② 比较控制，难松手","③ 适度管理","④ 基本信任流动","⑤ 完全放手，信任宇宙"],
+  ["① 极度恐慌，强行干预","② 很焦虑，试图控制","③ 有些担心但可等待","④ 基本平静，顺其自然","⑤ 完全信任，知道有更好的安排"],
+  ["① 完全不信任，认为混乱","② 很少信任，觉得不可靠","③ 有时信任","④ 基本信任","⑤ 完全信任宇宙的丰盛"],
+  ["① 完全不值得","② 很少时候觉得值得","③ 有时觉得值得","④ 经常觉得值得","⑤ 完全值得，天生就该享受"],
+  ["① 很不自在，必须立刻回请","② 有点尴尬，担心欠人情","③ 感谢接受，但记心里","④ 比较轻松接受","⑤ 完全敞开接受，觉得被支持"],
+  ["① 极度负面，认为都是坏人","② 比较负面，觉得为富不仁","③ 中性，因人而异","④ 比较正面，欣赏成功者","⑤ 非常正面，视其为榜样"],
+  // 维度三
+  ["① 极度焦虑/恐惧","② 很担心/紧张","③ 有些在意但可处理","④ 基本平静","⑤ 完全轻松，视为正常流动"],
+  ["① 极度沮丧，感到不配","② 很失落，觉得永远得不到","③ 有些遗憾但可接受","④ 欣赏并相信未来可以拥有","⑤ 兴奋感恩，知道很快会拥有"],
+  ["① 极度嫉妒/自我否定","② 比较羡慕/自卑","③ 有些触动但可接受","④ 受到激励","⑤ 由衷喜悦，视为预兆"],
+  ["① 总是压抑，从不满足自己","② 经常压抑，很少满足","③ 有时压抑","④ 很少压抑","⑤ 从不压抑，合理满足自己"],
+  ["① 极度内疚，无法享受","② 很内疚，享受打折","③ 有些内疚但可以享受","④ 轻微内疚","⑤ 完全不内疚，全然享受"],
+  ["① 总是自责","② 经常自责","③ 有时自责","④ 很少自责","⑤ 从不自责，接纳自己"],
+  ["① 总是这样，已上瘾","② 经常这样","③ 有时这样","④ 很少这样","⑤ 从不这样，有健康方式"],
+  ["① 完全没办法，陷入恐慌","② 逃避，不去想","③ 分散注意力","④ 面对并调节情绪","⑤ 转化为积极行动"],
+  ["① 完全觉察不到","② 很少觉察到","③ 有时能觉察","④ 经常能觉察","⑤ 总是能即时觉察"],
+  ["① 极度紧张，全身僵硬","② 很紧张，明显不适","③ 轻微紧张","④ 基本放松","⑤ 完全放松"],
+  ["① 严重影响健康（失眠、疼痛等）","② 明显身体症状（头痛、胃痛等）","③ 轻微不适","④ 偶尔轻微反应","⑤ 完全没有身体反应"],
+  ["① 完全无效","② 很少有效","③ 有时有效","④ 经常有效","⑤ 非常有效"],
+  ["① 完全没有","② 很少能转化","③ 有时能转化","④ 经常能转化","⑤ 总是能转化"],
+  ["① 完全无法稳定","② 很少能稳定","③ 有时能保持稳定","④ 经常能保持稳定","⑤ 总是能稳定面对"],
+  ["① 极其缓慢，长期困扰","② 比较慢，需要很久","③ 一般需要几天","④ 比较快，几小时内","⑤ 极其迅速，即时转化"],
+  // 维度四
+  ["① '钱是罪恶的'","② '钱很难赚'","③ '钱要省着花'","④ '钱要聪明赚'","⑤ '钱很容易流动'"],
+  ["① 完全排斥，坚决不做","② 比较抗拒，不想成为","③ 中性，可以接受","④ 比较向往","⑤ 完全认同，我就是"],
+  ["① 极度熟悉，只有匮乏感才安全","② 比较熟悉，匮乏感较安全","③ 中性，都可以","④ 更熟悉丰盛感","⑤ 完全熟悉丰盛，匮乏感很陌生"],
+  ["① 童年创伤经历","② 父母言传身教","③ 社会文化影响","④ 个人成长经验","⑤ 内在智慧觉醒"],
+  ["① 完全不想改变","② 比较抗拒改变","③ 愿意探索改变","④ 积极准备改变","⑤ 完全准备好彻底改变"],
+  ["① 完全没有信心","② 信心不足","③ 有些信心","④ 比较有信心","⑤ 完全有信心"],
+  ["① 完全不值得","② 很少时候觉得值得","③ 有时觉得值得","④ 经常觉得值得","⑤ 完全值得，天生就该享受"],
+  ["① 总是'我不行'","② 经常是'我不行'","③ 有时犹豫","④ 经常是'我能行'","⑤ 总是'我能行'"],
+  ["① 极度不舒服","② 比较不舒服","③ 一般","④ 比较舒服","⑤ 非常舒服，自然就是我"],
+  ["① 完全不愿意","② 比较抗拒","③ 愿意适度尝试","④ 积极投入","⑤ 完全投入，不惜一切"],
+  ["① 完全冲突，有钱就会迷失","② 比较冲突，容易迷失","③ 中性，取决于个人","④ 相辅相成","⑤ 完全一致，财富助力使命"],
+  ["① 完全不认同","② 比较不认同","③ 中性","④ 比较认同","⑤ 完全认同，已在体验"]
+];
+
+// ====== 动态渲染 ======
+function render(){
+  const box = document.getElementById('questionBox');
+  questions.forEach((q,i)=>{
+    const div = document.createElement('div'); div.className='item';
+    div.innerHTML = `<div class="q">${i+1}. ${q}</div>
+      <select name="q${i}" required>
+        <option value="">请选择</option>
+        ${opts[i].map((o,k)=>`<option value="${k+1}">${o}</option>`).join('')}
+      </select>`;
+    box.appendChild(div);
+  });
+}
+render();
+
+// ====== 四叶草饼状图绘制 ======
+function drawClover(s1,s2,s3,s4,total,level){
+  const canvas = document.getElementById('cloverCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height, r = 100;
+  const cx = w/2, cy = h/2;
+  // 四瓣颜色（四叶草绿系渐变）
+  const colors = ['#8bc34a','#7cb342','#689f38','#558b2f'];
+  const scores = [s1,s2,s3,s4];
+  const sum = scores.reduce((a,b)=>a+b,0)||1;
+  let startAng = -Math.PI/2; // 从顶部开始
+  // 画四瓣
+  scores.forEach((s,i)=>{
+    const angle = (s/sum)*2*Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r,startAng,startAng+angle);
+    ctx.closePath();
+    ctx.fillStyle = colors[i];
+    ctx.fill();
+    // 写维度简称
+    const mid = startAng + angle/2;
+    const tx = cx + Math.cos(mid)*r*0.65;
+    const ty = cy + Math.sin(mid)*r*0.65;
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(['环境','关系','情绪','信念'][i],tx,ty);
+    startAng += angle;
+  });
+  // 中心圆 & 总分
+  ctx.beginPath();
+  ctx.arc(cx,cy,r*0.45,0,2*Math.PI);
+  ctx.fillStyle = '#f3f5f7';
+  ctx.fill();
+  ctx.fillStyle = '#333';
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillText(total+'分',cx,cy-8);
+  ctx.font = '12px sans-serif';
+  ctx.fillText(level,cx,cy+10);
+}
+
+// ====== 提交与报告 ======
+document.getElementById('assessForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  const data = new FormData(this);
+  const scores = [];
+  for(let i=0;i<questions.length;i++){
+    const v = data.get(`q${i}`);
+    if(!v){ alert(`请完成全部${questions.length}题`); return; }
+    scores.push(Number(v));
+  }
+  // 维度划分（按原比例）
+  const d1 = scores.slice(0,13), d2=scores.slice(13,31), d3=scores.slice(31,46), d4=scores.slice(46,58);
+  const avg = arr => Math.round(arr.reduce((a,b)=>a+b,0)/arr.length*20);
+  const s1=avg(d1), s2=avg(d2), s3=avg(d3), s4=avg(d4);
+  const total = Math.round((s1*0.25+s2*0.3+s3*0.25+s4*0.2));
+  const level = total>=90?'财富能量大师':total>=80?'财富能量清晰':total>=65?'财富能量发展中':total>=50?'财富能量觉醒期':total>=35?'财富能量困顿期':'财富能量黑暗期';
+  // 显示结果 & 画图
+  document.getElementById('result').style.display='block';
+  drawClover(s1,s2,s3,s4,total,level);
+  document.getElementById('result').insertAdjacentHTML('afterbegin',`
+    <b>综合财富能量指数：${total} 分（${level}）</b><br>
+    维度一（环境-身体）：${s1} 分<br>
+    维度二（关系模式）：${s2} 分<br>
+    维度三（情绪深度）：${s3} 分<br>
+    维度四（信念卡点）：${s4} 分<br>
+    <small>建议：优先对最低分维度做相应清理与疗愈，4-6 周后复测。</small><br><br>
+  `);
+  localStorage.setItem('WER',JSON.stringify({total,s1,s2,s3,s4,level}));
+});
+
+// ====== 下载PNG ======
+function downloadPNG(){
+  const canvas = document.getElementById('cloverCanvas');
+  const link = document.createElement('a');
+  link.download = '财富能量四叶草图.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+</script>
+</body>
+</html>
